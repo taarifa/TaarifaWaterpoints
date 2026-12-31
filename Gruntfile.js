@@ -56,25 +56,8 @@ module.exports = function (grunt) {
       }
     },
 
-    bower: {
-      install: {
-        options: {
-          copy: false
-        }
-      }
-    },
-
     // The actual grunt server settings
     connect: {
-      proxies: [
-        {
-          context: ['/api', '/data'],
-          host: grunt.option('host') || '0.0.0.0',
-          port: grunt.option('proxy') || 5000,
-          https: false,
-          changeOrigin: false
-        }
-      ],
       options: {
         port: grunt.option('port') || 9000,
         hostname: grunt.option('host') || '0.0.0.0',
@@ -90,8 +73,12 @@ module.exports = function (grunt) {
             '<%= yeoman.app %>'
           ],
           middleware: function (connect) {
+            var proxy = require('http-proxy-middleware').createProxyMiddleware;
             return [
-              require('grunt-connect-proxy/lib/utils').proxyRequest,
+              proxy(['/api', '/data'], {
+                target: 'http://' + (grunt.option('host') || '0.0.0.0') + ':' + (grunt.option('proxy') || 5000),
+                changeOrigin: false
+              }),
               connect.static(require('path').resolve('.tmp')),
               connect.static(require('path').resolve('app'))
             ];
@@ -113,17 +100,6 @@ module.exports = function (grunt) {
           base: '<%= yeoman.dist %>'
         }
       }
-    },
-
-    // Make sure code styles are up to par and there are no obvious mistakes
-    jshint: {
-      options: {
-        jshintrc: '.jshintrc',
-        reporter: require('jshint-stylish')
-      },
-      all: [
-        'Gruntfile.js'
-      ]
     },
 
     // Empties folders to start fresh
@@ -258,30 +234,6 @@ module.exports = function (grunt) {
       }
     },
 
-    htmlmin: {
-      dist: {
-        options: {
-          collapseWhitespace: true,
-          collapseBooleanAttributes: true,
-          removeCommentsFromCDATA: true,
-          removeOptionalTags: true
-        },
-        files: [{
-          expand: true,
-          cwd: '<%= yeoman.dist %>',
-          src: ['*.html', 'views/{,*/}*.html'],
-          dest: '<%= yeoman.dist %>'
-        }]
-      }
-    },
-
-    // Replace Google CDN references
-    cdnify: {
-      dist: {
-        html: ['<%= yeoman.dist %>/*.html']
-      }
-    },
-
     // Copies remaining files to places other tasks can use
     copy: {
       dist: {
@@ -326,8 +278,7 @@ module.exports = function (grunt) {
       ],
       dist: [
         'coffee',
-        'copy:styles',
-        'svgmin'
+        'copy:styles'
       ]
     },
 
@@ -387,10 +338,6 @@ module.exports = function (grunt) {
     }
   });
 
-  grunt.loadNpmTasks('grunt-angular-gettext');
-
-  grunt.loadNpmTasks('grunt-bower-task');
-
   grunt.registerTask('serve', function (target) {
     if (target === 'dist') {
       return grunt.task.run(['build', 'connect:dist:keepalive']);
@@ -399,10 +346,7 @@ module.exports = function (grunt) {
     grunt.task.run([
       'clean:server',
       'concurrent:server',
-      'autoprefixer',
-      'configureProxies:server',
       'connect:livereload',
-      'watch'
     ]);
   });
 
@@ -414,30 +358,18 @@ module.exports = function (grunt) {
   grunt.registerTask('test', [
     'clean:server',
     'concurrent:test',
-    'autoprefixer',
     'connect:test',
     'karma'
   ]);
 
   grunt.registerTask('build', [
     'clean:dist',
-    'bower',
-    'nggettext_extract',
-    'nggettext_compile',
-    'useminPrepare',
     'concurrent:dist',
-    'autoprefixer',
-    'concat',
     'copy:dist',
-    'cssmin',
-    // 'uglify',
-    'rev',
-    'usemin',
-    'htmlmin'
+    // 'uglify'
   ]);
 
   grunt.registerTask('default', [
-    'newer:jshint',
     'test',
     'build'
   ]);

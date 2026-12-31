@@ -1,6 +1,6 @@
 -e git://github.com/taarifa/TaarifaAPI.git@0.2.0#egg=taarifaapi
 dnspython==2.9.2
-Flask-Caching==1.9.0
+Flask-Caching==2.5.1
 Flask-Script==2.0.5
 gunicorn==23.0.0
 requests==2.33.0
